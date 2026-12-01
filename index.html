@@ -253,6 +253,9 @@ textarea{width:100%;min-height:90px;font:12px/1.3 ui-monospace,monospace;backgro
 .spk.on{background:var(--indigo-soft);transform:scale(.94)}
 .spk svg{display:block}
 .readrow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.furi{font-family:var(--kanji);font-size:46px;line-height:1.5;ruby-position:over;-webkit-ruby-position:over}
+.furi rt{font-family:var(--ui);font-size:18px;color:var(--ink2);font-weight:500}
+body.glass .furi rt{color:rgba(255,255,255,.8)}
 .ctable td.au{width:44px;text-align:right}
 
 /* escribir lectura */
@@ -1138,6 +1141,12 @@ function checkReading(input,reads){
 }
 
 /* ---------- runner de escritura ---------- */
+function vocabFree(){
+  const allowed=VOCAB.filter(wordAllowed);
+  const started=allowed.filter(v=>stK(vkey(v)));
+  const src=started.length>=5?started:allowed;
+  return shuffle(src).slice(0,12).map(v=>({v,free:true}));
+}
 function cardData(it){
   if(it.v)return {disp:it.v.w,gloss:it.v.g,reads:[it.v.r],key:vkey(it.v),tag:'Vocabulario',isNew:it.isNew,v:it.v};
   return {disp:it.row.d,gloss:it.g.title,reads:it.row.r,key:ckey(it),tag:'Contador',isNew:it.isNew,g:it.g,row:it.row};
@@ -1159,15 +1168,17 @@ function typebar(){
   return h('div',{class:'bar'},
     h('button',{class:'iconbtn',onclick:()=>{const b=TQ.back;TQ=null;(b||renderHome)();},'aria-label':'Salir'},'Salir'),
     h('div',{class:'prog'},h('i',{style:'width:'+pct+'%'})),
-    it&&it.isNew&&!it.again?h('span',{class:'tag new'},'Nuevo'):h('span',{class:'tag'},'Repaso'),
+    it&&it.free?h('span',{class:'tag'},'Libre'):(it&&it.isNew&&!it.again?h('span',{class:'tag new'},'Nuevo'):h('span',{class:'tag'},'Repaso')),
     h('span',{class:'count-txt'},TQ.done+'/'+TQ.total));
 }
 function gradeType(it,d,ok){
   const first=!it.again;
-  rollDay();
-  rateK(d.key,ok?3:1);
-  if(it.isNew){if(d.v)P.d.nwv=(P.d.nwv||0)+1;else P.d.nwc=(P.d.nwc||0)+1;}
-  bumpStreak();save();
+  if(!it.free){
+    rollDay();
+    rateK(d.key,ok?3:1);
+    if(it.isNew){if(d.v)P.d.nwv=(P.d.nwv||0)+1;else P.d.nwc=(P.d.nwc||0)+1;}
+    bumpStreak();save();
+  }
   if(first){TQ.first++;if(ok)TQ.firstOk++;}
   if(!ok){const pos=Math.min(3,TQ.items.length);TQ.items.splice(pos,0,Object.assign({},it,{isNew:false,again:true,seen:true}));}
   else TQ.done++;
@@ -1175,18 +1186,29 @@ function gradeType(it,d,ok){
 function learnType(it){
   view='type';
   const d=cardData(it);
-  const el=h('div',{class:'wrap'},
-    typebar(),
-    h('div',{class:'card',style:'text-align:center'},
-      h('p',{class:'muted',style:'margin:0 0 8px'},d.v?'Palabra nueva':'Lectura nueva'),
+  let head;
+  if(d.v){
+    head=h('div',{class:'card',style:'text-align:center'},
+      h('p',{class:'muted',style:'margin:0 0 12px'},'Aprende a leerla'),
+      h('div',{class:'readrow'},
+        h('ruby',{class:'furi'},d.v.w,h('rt',null,d.v.r)),
+        spk(d.reads[0])),
+      P.s.rom?h('div',{class:'muted',style:'margin-top:6px'},romaji(d.v.r)):null,
+      d.gloss?h('div',{style:'margin-top:12px'},d.gloss):null);
+  }else{
+    head=h('div',{class:'card',style:'text-align:center'},
+      h('p',{class:'muted',style:'margin:0 0 8px'},'Lectura nueva'),
       h('div',{class:'bigword'},d.disp),
       h('div',{class:'readrow'},
         h('div',{class:'rdline',style:'font-size:26px;font-family:var(--kanji)'},d.reads.join('  /  ')),
         spk(d.reads[0])),
       P.s.rom?h('div',{class:'muted',style:'margin-top:2px'},d.reads.map(romaji).join('  /  ')):null,
-      d.gloss?h('div',{style:'margin-top:10px'},d.gloss):null),
+      d.gloss?h('div',{style:'margin-top:10px'},d.gloss):null);
+  }
+  const el=h('div',{class:'wrap'},
+    typebar(),head,
     d.g?h('div',{class:'card'},h('h2',null,d.g.title),h('p',{class:'muted',style:'margin:-4px 0 0'},d.g.what)):null,
-    h('button',{class:'btn primary block',onclick:()=>{it.seen=true;cardType(it);}},'Practicar escribiéndola'));
+    h('button',{class:'btn primary block',onclick:()=>{it.seen=true;cardType(it);}},d.v?'Escribirla sin el hiragana':'Practicar escribiéndola'));
   show(el);
   if(P.s.autoplay)speak(d.reads[0]);
 }
@@ -1289,7 +1311,9 @@ function renderVocab(){
         h('div',{class:'count new'},h('b',null,c.nw),h('span',null,'nuevas'))),
       h('p',{class:'muted',style:'margin:12px 0'},'Ves una palabra y escribes su lectura en kana. Usa el teclado japonés del móvil; si no lo tienes, también se acepta romaji.'),
       h('button',{class:'btn primary block',disabled:total===0,onclick:()=>startType(vocabQueue(0),'vocab',renderVocab)},total?('Empezar ('+total+')'):'Todo al día'),
-      c.pool>0&&c.nw===0?h('button',{class:'btn block',onclick:()=>startType(vocabQueue(8),'vocab',renderVocab)},'Aprender más palabras'):null),
+      c.pool>0&&c.nw===0?h('button',{class:'btn block',onclick:()=>startType(vocabQueue(8),'vocab',renderVocab)},'Aprender más palabras'):null,
+      h('button',{class:'btn block',style:'margin-top:10px',onclick:()=>startType(vocabFree(),'vocab',renderVocab)},'Práctica libre'),
+      h('p',{class:'muted',style:'margin:8px 0 0;font-size:12px'},'La práctica libre repasa palabras al azar sin contar para el calendario. Repítela cuantas veces quieras.')),
     h('div',{class:'card stats'},
       h('div',{class:'stat'},h('b',null,c.learned),h('span',null,'en estudio')),
       h('div',{class:'stat'},h('b',null,c.pool),h('span',null,'por ver')),
