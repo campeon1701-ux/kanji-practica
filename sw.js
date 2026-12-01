@@ -1,7 +1,7 @@
 /* Service worker de Kanji a mano. Sube VERSION al cambiar archivos para forzar la actualización. */
-const VERSION = 'kanji-a-mano-v2';
+const VERSION = 'kanji-a-mano-v3';
 const CORE = ['./', 'index.html', 'kanji.json', 'strokes.json', 'counters.json', 'hanzi-writer.min.js',
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bg.jpg'];
+  'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bg.jpg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
