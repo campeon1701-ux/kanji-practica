@@ -366,7 +366,7 @@ function spk(text,cls){
 
 /* ---------- estado y persistencia ---------- */
 const LS='kanji-a-mano-v1';
-function freshP(){return {u:0,s:{lv:[5,4],np:5,mode:'draw',rom:true,guide:false,hint:true,len:1.2,audio:true,autoplay:false,bg:'none',bgstudy:false,bghidden:[],stroke:'auto'},d:{date:'',nw:[],nwv:0,nwc:0},st:{last:'',n:0},r:{}};}
+function freshP(){return {u:0,s:{lv:[5,4],np:5,mode:'draw',rom:true,guide:false,hint:true,len:1.6,audio:true,autoplay:false,bg:'none',bgstudy:false,bghidden:[],stroke:'auto'},d:{date:'',nw:[],nwv:0,nwc:0},st:{last:'',n:0},r:{}};}
 function normalize(o){
   const p=freshP();
   if(!o||typeof o!=='object')return p;
@@ -377,6 +377,7 @@ function normalize(o){
   if(o.r&&typeof o.r==='object')p.r=o.r;
   if(!Array.isArray(p.s.lv)||!p.s.lv.length)p.s.lv=[5];
   if(!Array.isArray(p.s.bghidden))p.s.bghidden=[];
+  if(p.s.len===0.9)p.s.len=1.0;else if(p.s.len===1.2)p.s.len=1.6;
   return p;
 }
 let P=freshP();
@@ -972,7 +973,7 @@ function renderSettings(){
       h('label',{class:'set','for':'np'},h('span',null,'Kanji nuevos por día'),sel('np',[[3,'3'],[5,'5'],[10,'10'],[15,'15'],[20,'20']],P.s.np,v=>{P.s.np=+v;save();})),
       h('label',{class:'set','for':'rom'},h('span',null,'Mostrar romaji',h('small',null,'Debajo de cada lectura en kana')),chk('rom',P.s.rom,v=>{P.s.rom=v;save();}))),
     h('div',{class:'card'},h('h2',null,'Dibujo'),
-      h('label',{class:'set','for':'len'},h('span',null,'Tolerancia del trazo',h('small',null,'Más amplia perdona temblores del dedo')),sel('len',[[0.9,'Estricta'],[1.2,'Normal'],[1.6,'Amplia']],P.s.len,v=>{P.s.len=+v;save();})),
+      h('label',{class:'set','for':'len'},h('span',null,'Tolerancia del trazo',h('small',null,'Más amplia perdona la posición y el temblor del dedo')),sel('len',[[1.0,'Estricta'],[1.6,'Normal'],[2.4,'Amplia'],[3.4,'Muy amplia']],P.s.len,v=>{P.s.len=+v;save();})),
       h('label',{class:'set','for':'hint'},h('span',null,'Pista tras 3 fallos',h('small',null,'Resalta el trazo siguiente')),chk('hint',P.s.hint,v=>{P.s.hint=v;save();})),
       h('label',{class:'set','for':'guide'},h('span',null,'Contorno guía en repasos',h('small',null,'Si lo activas, cada repaso cuenta menos como prueba')),chk('guide',P.s.guide,v=>{P.s.guide=v;save();})),
       (function(){
