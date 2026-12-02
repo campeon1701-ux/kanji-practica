@@ -647,7 +647,7 @@ function applyBg(){
   const el=document.getElementById('bgart'),vid=document.getElementById('bgvid');
   const u=bgData(P.s.bg);
   if(u&&bgKind(P.s.bg)==='vid'){
-    if(vid){if(vid.getAttribute('src')!==u)vid.src=u;vid.classList.add('on');const pr=vid.play&&vid.play();if(pr&&pr.catch)pr.catch(()=>{});}
+    if(vid){vid.muted=true;vid.defaultMuted=true;vid.volume=0;if(vid.getAttribute('src')!==u)vid.src=u;vid.classList.add('on');const pr=vid.play&&vid.play();if(pr&&pr.catch)pr.catch(()=>{});}
     if(el)el.style.backgroundImage='none';
     return true;
   }
@@ -1099,7 +1099,7 @@ function renderSettings(){
       const mine=CUSTOM.map(o=>{
         const isv=o.kind==='vid';
         const b=h('button',{class:'bgopt'+(isv?' vid':''),type:'button','aria-pressed':String(P.s.bg===o.id),'aria-label':'Fondo '+o.name,onclick:()=>{P.s.bg=o.id;save();renderSettings();}},isv?h('span',{class:'vlabel'},'▶ '+o.name):h('span',null,o.name));
-        if(isv){const u=VIDURL[o.id];if(u){const pv=h('video',{muted:true,loop:true,playsinline:true,autoplay:true,src:u,class:'vthumb'});b.insertBefore(pv,b.firstChild);const pr=pv.play&&pv.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+        if(isv){const u=VIDURL[o.id];if(u){const pv=h('video',{loop:true,playsinline:true,src:u,class:'vthumb'});pv.muted=true;pv.defaultMuted=true;pv.volume=0;b.insertBefore(pv,b.firstChild);const pr=pv.play&&pv.play();if(pr&&pr.catch)pr.catch(()=>{});}}
         else b.style.backgroundImage='url("'+o.data+'")';
         const del=h('button',{class:'bgdel',type:'button','aria-label':'Borrar '+o.name,onclick:(e)=>{e.stopPropagation();delCustom(o.id);renderSettings();}},'×');
         return h('div',{class:'bgwrap'},b,del);
