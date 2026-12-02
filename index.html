@@ -44,9 +44,13 @@ button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px sol
 [hidden]{display:none!important}
 
 /* fondo del menu principal */
-#bgart{position:fixed;inset:0;z-index:0;background:#0a0e14 center/cover no-repeat;opacity:0;transition:opacity .35s;pointer-events:none}
-#bgart::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(8,11,16,.42) 0%,rgba(8,11,16,.08) 20%,rgba(8,11,16,.1) 60%,rgba(8,11,16,.55) 100%)}
+#bgart,#bgvid,#bgshade{position:fixed;inset:0;z-index:0;pointer-events:none}
+#bgart{background:#0a0e14 center/cover no-repeat;opacity:0;transition:opacity .35s}
+#bgvid{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s;background:#0a0e14}
+#bgshade{opacity:0;transition:opacity .35s;background:linear-gradient(to bottom,rgba(8,11,16,.42) 0%,rgba(8,11,16,.08) 20%,rgba(8,11,16,.1) 60%,rgba(8,11,16,.55) 100%)}
 body.bg-on #bgart{opacity:1}
+body.bg-on #bgvid.on{opacity:1}
+body.bg-on #bgshade{opacity:1}
 body.bg-on #app{position:relative;z-index:1}
 body.glass{color:#fff}
 body.glass .brand h1{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
@@ -91,6 +95,8 @@ body.glass .ctable td{border-color:rgba(255,255,255,.18)}
 .bgpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .bgopt{aspect-ratio:9/16;border-radius:10px;border:2px solid var(--line);background:#0a0e14 center/cover no-repeat;padding:0;position:relative;overflow:hidden;cursor:pointer}
 .bgopt span{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.4;padding:2px;background:rgba(0,0,0,.5);color:#fff;text-align:center}
+.bgopt .vthumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bgopt .vlabel{z-index:1}
 .bgopt[aria-pressed="true"]{border-color:var(--indigo);box-shadow:0 0 0 2px var(--indigo)}
 .bgopt.none{background:var(--card);display:grid;place-items:center;color:var(--ink2);font-size:12px}
 .bgopt.none[aria-pressed="true"]{color:var(--indigo)}
@@ -206,10 +212,16 @@ body.glass .ctable td{border-color:rgba(255,255,255,.18)}
 .q .bigw{font-family:var(--kanji);font-size:54px;line-height:1.2}
 .q .ask{color:var(--ink2);font-size:14px;margin-bottom:4px}
 .q .ask2{font-size:24px;font-weight:700;line-height:1.2}
+.exsent{font-family:var(--kanji);font-size:28px;line-height:1.7;font-weight:500}
+.exsent .blank{display:inline-block;min-width:2.2em;border-bottom:3px solid var(--indigo);text-align:center;color:var(--indigo);font-weight:700}
+.exread{font-family:var(--kanji);font-size:19px;line-height:2;white-space:pre-wrap;max-height:40vh;overflow:auto;padding:4px 2px}
+.playbtn{margin-top:8px;min-height:60px;width:100%;border:1px solid var(--indigo);border-radius:14px;background:var(--indigo-soft);color:var(--indigo);font-size:20px;font-weight:700}
+.playbtn:active{transform:scale(.98)}
 .opts{display:grid;grid-template-columns:1fr;gap:10px}
 .opts.glyphs{grid-template-columns:1fr 1fr}
 .opt{min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:17px;text-align:left}
 .opts.glyphs .opt{text-align:center;font-family:var(--kanji);font-size:44px;min-height:84px;padding:6px}
+.opt.sel{border-color:var(--indigo);background:var(--indigo-soft)}
 .opt.right{border-color:var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
 .opt.wrong{border-color:var(--seal);background:var(--seal-soft);color:var(--seal)}
 .opt small{display:block;color:var(--ink2);font-size:12px}
@@ -292,6 +304,8 @@ body.glass .furi rt{color:rgba(255,255,255,.8)}
 </head>
 <body>
 <div id="bgart" aria-hidden="true"></div>
+<video id="bgvid" aria-hidden="true" muted loop playsinline preload="auto"></video>
+<div id="bgshade" aria-hidden="true"></div>
 <div class="wrap" id="app"><p class="muted" style="text-align:center;padding:40px 0">Cargando kanji…</p></div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -354,12 +368,13 @@ function pickVoice(){
 if(TTS){try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}pickVoice();}
 function hasVoice(){return TTS&&!!JAVOICE;}
 function audioOn(){return TTS&&P.s.audio!==false;}
-function speak(text){
-  if(!audioOn()||!text)return false;
+function speak(text,force){
+  if(!TTS||!text)return false;
+  if(!force&&P.s.audio===false)return false;
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(String(text).replace(/[.\-～]/g,''));
-    u.lang='ja-JP';if(JAVOICE)u.voice=JAVOICE;u.rate=0.9;u.pitch=1;
+    u.lang='ja-JP';if(JAVOICE)u.voice=JAVOICE;u.rate=0.85;u.pitch=1;
     speechSynthesis.speak(u);
     return true;
   }catch(e){return false;}
@@ -585,6 +600,7 @@ function renderHome(){
     h('div',{class:'row'},
       h('button',{class:'btn',onclick:()=>renderList()},'Lista de kanji'),
       h('button',{class:'btn',onclick:()=>startFree()},'Práctica libre')),
+    h('button',{class:'btn block',onclick:renderExam},'Examen de práctica'),
     h('p',{class:'sync',id:'syncnote'},syncText()),
     h('p',{class:'credit'},'Trazos: KanjiVG (CC BY-SA 3.0) vía hanzi-writer-data-jp. Lecturas y significados: KANJIDIC2. Palabras: JMdict (EDRDG).'));
   show(el);
@@ -606,18 +622,37 @@ function bgName(id){
   const o=BGS.find(x=>x.id===id)||CUSTOM.find(x=>x.id===id);
   return o?o.name:'Fondo';
 }
-function loadCustom(){try{const r=localStorage.getItem(LSB);CUSTOM=r?JSON.parse(r):[];if(!Array.isArray(CUSTOM))CUSTOM=[];}catch(e){CUSTOM=[];}}
+function loadCustom(){try{const r=localStorage.getItem(LSB);CUSTOM=r?JSON.parse(r):[];if(!Array.isArray(CUSTOM))CUSTOM=[];}catch(e){CUSTOM=[];}CUSTOM.forEach(c=>{if(!c.kind)c.kind='img';});loadVideos();}
 function saveCustom(){try{localStorage.setItem(LSB,JSON.stringify(CUSTOM));return true;}catch(e){return false;}}
+/* --- vídeos de fondo: se guardan en IndexedDB (localStorage no aguanta su tamaño) --- */
+const IDB_NAME='kanji-a-mano-media',IDB_STORE='vids',VIDURL={},MAXVID=30*1024*1024;
+const HASIDB=(typeof indexedDB!=='undefined');
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(IDB_STORE))r.result.createObjectStore(IDB_STORE);};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+function idbPut(k,blob){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).put(blob,k);t.oncomplete=()=>res(1);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));}
+function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction(IDB_STORE,'readonly');const q=t.objectStore(IDB_STORE).get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);}));}
+function idbDel(k){return idbOpen().then(db=>new Promise(res=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).delete(k);t.oncomplete=()=>res(1);t.onerror=()=>res(0);})).catch(()=>{});}
+function loadVideos(){
+  if(!HASIDB)return;
+  CUSTOM.filter(c=>c.kind==='vid'&&!VIDURL[c.id]).forEach(c=>{
+    idbGet(c.id).then(blob=>{if(blob){VIDURL[c.id]=URL.createObjectURL(blob);if(P.s.bg===c.id)updateBg();}}).catch(()=>{});
+  });
+}
+function bgKind(id){if(id&&id.indexOf('custom:')===0){const c=CUSTOM.find(x=>x.id===id);return c&&c.kind==='vid'?'vid':'img';}return 'img';}
 function bgData(id){
   if(!id||id==='none')return null;
-  if(id.indexOf('custom:')===0){const c=CUSTOM.find(x=>x.id===id);return c?c.data:null;}
+  if(id.indexOf('custom:')===0){const c=CUSTOM.find(x=>x.id===id);if(!c)return null;return c.kind==='vid'?(VIDURL[c.id]||null):c.data;}
   return id;
 }
 function applyBg(){
-  const el=document.getElementById('bgart');
-  if(!el)return false;
+  const el=document.getElementById('bgart'),vid=document.getElementById('bgvid');
   const u=bgData(P.s.bg);
-  if(u){el.style.backgroundImage='url("'+u+'")';return true;}
+  if(u&&bgKind(P.s.bg)==='vid'){
+    if(vid){if(vid.getAttribute('src')!==u)vid.src=u;vid.classList.add('on');const pr=vid.play&&vid.play();if(pr&&pr.catch)pr.catch(()=>{});}
+    if(el)el.style.backgroundImage='none';
+    return true;
+  }
+  if(vid){vid.classList.remove('on');if(vid.pause)vid.pause();}
+  if(el){el.style.backgroundImage=u?'url("'+u+'")':'none';return !!u;}
   return false;
 }
 function addFiles(files,onDone){
@@ -626,7 +661,18 @@ function addFiles(files,onDone){
   (function next(){
     if(i>=arr.length||CUSTOM.length>=MAXBG){if(CUSTOM.length>=MAXBG&&i<arr.length)err='max';onDone(err,added);return;}
     const f=arr[i++];
-    if(!f||!/^image\//.test(f.type)){next();return;}
+    if(!f||(!/^image\//.test(f.type)&&!/^video\//.test(f.type))){next();return;}
+    if(/^video\//.test(f.type)){
+      if(!HASIDB){err=err||'novid';next();return;}
+      if(f.size>MAXVID){err=err||'bigvid';next();return;}
+      const id='custom:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      idbPut(id,f).then(()=>{
+        CUSTOM.push({id,name:'Vídeo '+(CUSTOM.filter(c=>c.kind==='vid').length+1),kind:'vid'});
+        if(!saveCustom()){CUSTOM.pop();idbDel(id);err='full';onDone(err,added);return;}
+        VIDURL[id]=URL.createObjectURL(f);added++;next();
+      }).catch(()=>{err=err||'novid';next();});
+      return;
+    }
     const fr=new FileReader();
     fr.onerror=()=>next();
     fr.onload=()=>{
@@ -649,7 +695,9 @@ function addFiles(files,onDone){
   })();
 }
 function delCustom(id){
+  const c=CUSTOM.find(x=>x.id===id);
   CUSTOM=CUSTOM.filter(x=>x.id!==id);saveCustom();
+  if(c&&c.kind==='vid'){if(VIDURL[id]){try{URL.revokeObjectURL(VIDURL[id]);}catch(e){}delete VIDURL[id];}idbDel(id);}
   if(P.s.bg===id){P.s.bg='bg.jpg';save();}
 }
 
@@ -1031,7 +1079,7 @@ function renderSettings(){
         h('span',{class:'chev'+(bgOpen?' open':'')},'›'));
       if(!bgOpen)return h('div',{class:'card'},head);
       const bgmsg=h('p',{class:'muted',id:'bgmsg',style:'margin:8px 0 0'},'');
-      const fileIn=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
+      const fileIn=h('input',{type:'file',accept:'image/*,video/*',multiple:true,style:'display:none'});
       fileIn.addEventListener('change',()=>{
         if(!fileIn.files||!fileIn.files.length)return;
         bgmsg.textContent='Procesando…';
@@ -1039,7 +1087,7 @@ function renderSettings(){
           fileIn.value='';
           renderSettings();
           const m=document.getElementById('bgmsg');
-          if(m){if(err==='full')m.textContent='No hay espacio para guardar más imágenes. Borra alguna e inténtalo otra vez.';else if(err==='max')m.textContent='Máximo '+MAXBG+' imágenes propias.';}
+          if(m){if(err==='full')m.textContent='No hay espacio para guardar más fondos. Borra alguno e inténtalo otra vez.';else if(err==='max')m.textContent='Máximo '+MAXBG+' fondos propios.';else if(err==='bigvid')m.textContent='El vídeo es demasiado grande (máx. 30 MB). Usa uno más corto o de menos calidad.';else if(err==='novid')m.textContent='Este dispositivo no pudo guardar el vídeo. Prueba con una imagen.';}
         });
       });
       const builtin=BGS.filter(o=>hidden.indexOf(o.id)<0).map(o=>{
@@ -1049,17 +1097,19 @@ function renderSettings(){
         return h('div',{class:'bgwrap'},b,del);
       });
       const mine=CUSTOM.map(o=>{
-        const b=h('button',{class:'bgopt',type:'button','aria-pressed':String(P.s.bg===o.id),'aria-label':'Fondo '+o.name,onclick:()=>{P.s.bg=o.id;save();renderSettings();}},h('span',null,o.name));
-        b.style.backgroundImage='url("'+o.data+'")';
+        const isv=o.kind==='vid';
+        const b=h('button',{class:'bgopt'+(isv?' vid':''),type:'button','aria-pressed':String(P.s.bg===o.id),'aria-label':'Fondo '+o.name,onclick:()=>{P.s.bg=o.id;save();renderSettings();}},isv?h('span',{class:'vlabel'},'▶ '+o.name):h('span',null,o.name));
+        if(isv){const u=VIDURL[o.id];if(u){const pv=h('video',{muted:true,loop:true,playsinline:true,autoplay:true,src:u,class:'vthumb'});b.insertBefore(pv,b.firstChild);const pr=pv.play&&pv.play();if(pr&&pr.catch)pr.catch(()=>{});}}
+        else b.style.backgroundImage='url("'+o.data+'")';
         const del=h('button',{class:'bgdel',type:'button','aria-label':'Borrar '+o.name,onclick:(e)=>{e.stopPropagation();delCustom(o.id);renderSettings();}},'×');
         return h('div',{class:'bgwrap'},b,del);
       });
-      const add=h('button',{class:'bgadd',type:'button','aria-label':'Subir imagen',onclick:()=>fileIn.click()},'+',h('small',null,'Subir'));
+      const add=h('button',{class:'bgadd',type:'button','aria-label':'Subir imagen o vídeo',onclick:()=>fileIn.click()},'+',h('small',null,'Subir'));
       const none=h('button',{class:'bgopt none',type:'button','aria-pressed':String(P.s.bg==='none'),onclick:()=>{P.s.bg='none';save();renderSettings();}},'Ninguno');
       const restore=hidden.length?h('button',{class:'btn block',style:'margin-top:10px',onclick:()=>{P.s.bghidden=[];save();renderSettings();}},'Restaurar fondos ocultos ('+hidden.length+')'):null;
       const chk2=(id,val,fn)=>{const c=h('input',{type:'checkbox',id,checked:val});c.addEventListener('change',()=>fn(c.checked));return c;};
       return h('div',{class:'card'},head,
-        h('p',{class:'muted',style:'margin:10px 0 10px'},'Elige una imagen o sube las tuyas. La × quita un fondo.'),
+        h('p',{class:'muted',style:'margin:10px 0 10px'},'Elige un fondo o sube los tuyos (imágenes o vídeos). La × quita uno. Los vídeos se reproducen en silencio y en bucle.'),
         h('div',{class:'bgpick'},builtin.concat(mine).concat([add,none])),
         fileIn,bgmsg,restore,
         h('label',{class:'set','for':'bgstudy',style:'margin-top:12px;border-top:1px solid var(--line);padding-top:12px'},
@@ -1090,7 +1140,7 @@ function renderSettings(){
 }
 
 /* ================= VOCABULARIO Y CONTADORES ================= */
-let VOCAB=[],CT=null,TQ=null;
+let VOCAB=[],CT=null,TQ=null,GRAMMAR=[],READING=[],LISTEN=[];
 const CJK=/[一-鿿々]/;
 
 function buildVocab(){
@@ -1383,16 +1433,165 @@ function renderCounterDetail(g){
   show(el);
 }
 
+/* ================= EXAMEN DE PRÁCTICA (JLPT) ================= */
+let EX=null,examLv=0,examN=20,examCat='todo';
+const EXCATS=[['todo','Todo'],['kanji','Kanji'],['vocab','Vocabulario'],['gramatica','Gramática'],['lectura','Lectura'],['audio','Audio']];
+function optsFrom(arr,ans){return shuffle(arr.map(x=>({t:x,c:x===ans?1:0})));}
+function genKanji(levels){const ks=K.filter(k=>levels.indexOf(k.lv)>=0);if(ks.length<5)return null;return Math.random()<0.5?qMeaning(pick(ks),ks):qKanjiId(pick(ks),ks);}
+function genVocab(levels){const words=examWords(levels);if(words.length<5)return null;return Math.random()<0.5?qReading(pick(words),words):qVMean(pick(words),words);}
+function gramPool(levels){return GRAMMAR.filter(x=>levels.indexOf(x.lv)>=0).map(x=>({cat:'grammar',prompt:'Completa la frase',sentence:x.s,opts:optsFrom(x.o,x.a),review:x.s.replace('＿','【'+x.a+'】')+' — '+x.t}));}
+function readPool(levels){const out=[];READING.filter(p=>levels.indexOf(p.lv)>=0).forEach(p=>p.qs.forEach(qq=>out.push({cat:'reading',passage:p.text,prompt:qq.q,opts:optsFrom(qq.o,qq.a),review:qq.q+' → '+qq.a})));return out;}
+function audioPool(levels){return LISTEN.filter(x=>levels.indexOf(x.lv)>=0).map(x=>({cat:'audio',say:x.say,prompt:x.q,opts:optsFrom(x.o,x.a),review:x.q+' → '+x.a+'  ('+x.say+')',tr:x.t}));}
+function genN(fn,levels,n){const a=[],seen={};let g=0;while(a.length<n&&g++<n*30){const q=fn(levels);if(q){const key=q.big+'|'+q.review;if(seen[key])continue;seen[key]=1;q.cat=q.cat||'mc';a.push(q);}}return a;}
+function makeExam(cat,levels,n){
+  if(cat==='kanji')return genN(genKanji,levels,n);
+  if(cat==='vocab')return genN(genVocab,levels,n);
+  if(cat==='gramatica')return shuffle(gramPool(levels)).slice(0,n);
+  if(cat==='lectura')return shuffle(readPool(levels)).slice(0,n);
+  if(cat==='audio')return shuffle(audioPool(levels)).slice(0,n);
+  // todo: mezcla
+  const bag=[];
+  const half=Math.ceil(n/2);
+  for(let i=0;i<half;i++){const k=genKanji(levels);if(k){k.cat='mc';bag.push(k);}const v=genVocab(levels);if(v){v.cat='mc';bag.push(v);}}
+  bag.push(...gramPool(levels),...readPool(levels),...audioPool(levels));
+  return shuffle(bag).slice(0,n);
+}
+function fmtTime(ms){const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function examLevels(){return examLv?[examLv]:P.s.lv.slice();}
+function examWords(levels){
+  return VOCAB.filter(v=>{for(const ch of v.w){if(CJK.test(ch)){const kk=KM[ch];if(!kk||levels.indexOf(kk.lv)<0)return false;}}return v.g||true;});
+}
+function qMeaning(k,ks){
+  const m=x=>x.es[0]||(x.en&&x.en[0])||'';
+  if(!m(k))return null;
+  const ds=shuffle(ks.filter(x=>x.c!==k.c&&m(x)&&m(x)!==m(k))).slice(0,3);
+  if(ds.length<3)return null;
+  return {prompt:'¿Qué significa?',big:k.c,bt:'kanji',opts:shuffle([{t:m(k),c:1}].concat(ds.map(x=>({t:m(x)})))),review:k.c+' = '+m(k)};
+}
+function qKanjiId(k,ks){
+  const ds=shuffle(ks.filter(x=>x.c!==k.c)).slice(0,3);
+  if(ds.length<3)return null;
+  const reads=[k.on[0],k.kun[0]&&k.kun[0].replace(/[.\-]/g,'')].filter(Boolean).join('・');
+  return {prompt:'¿Cuál es este kanji?',big:k.es.slice(0,2).join(', '),bt:'text',sub:reads,glyphs:1,
+    opts:shuffle([{t:k.c,c:1}].concat(ds.map(x=>({t:x.c})))),review:(k.es[0]||'')+' = '+k.c};
+}
+function qReading(w,words){
+  const L=moraLen(w.r),others=[];
+  for(const x of shuffle(words)){if(x.w===w.w)continue;if(x.r!==w.r&&Math.abs(moraLen(x.r)-L)<=1&&others.indexOf(x.r)<0)others.push(x.r);if(others.length>=3)break;}
+  if(others.length<3)return null;
+  return {prompt:'¿Cómo se lee?',big:w.w,bt:'word',opts:shuffle([{t:w.r,c:1,sub:P.s.rom?romaji(w.r):null}].concat(others.map(r=>({t:r,sub:P.s.rom?romaji(r):null})))),review:w.w+' = '+w.r};
+}
+function qVMean(w,words){
+  const g=x=>x.g||'';
+  if(!g(w))return null;
+  const ds=shuffle(words.filter(x=>x.w!==w.w&&g(x)&&g(x)!==g(w))).slice(0,3);
+  if(ds.length<3)return null;
+  return {prompt:'¿Qué significa?',big:w.w,bt:'word',opts:shuffle([{t:g(w),c:1}].concat(ds.map(x=>({t:g(x)})))),review:w.w+' = '+g(w)};
+}
+const CATDESC={todo:'Mezcla de todo: kanji, vocabulario, gramática, lectura y audio.',kanji:'Significado e identificación de kanji.',vocab:'Lectura y significado de palabras.',gramatica:'Elige la partícula o forma correcta para completar la frase. Solo N5 y N4.',lectura:'Textos cortos con preguntas de comprensión. Solo N5 y N4.',audio:'Escucha una frase con el altavoz y responde. Solo N5 y N4.'};
+const CATLV={gramatica:[5,4],lectura:[5,4],audio:[5,4]};
+function catLevels(){const allow=CATLV[examCat];let lv=examLevels();if(allow)lv=lv.filter(l=>allow.indexOf(l)>=0);if(!lv.length)lv=allow?allow.slice():[5];return lv;}
+function renderExam(){
+  view='examHome';
+  const restricted=!!CATLV[examCat];
+  const catChips=EXCATS.map(([id,nm])=>h('button',{class:'chip','aria-pressed':String(examCat===id),onclick:()=>{examCat=id;renderExam();}},nm));
+  const lvOpts=restricted?[0,5,4]:[0,5,4,3,2];
+  const lvChips=lvOpts.map(l=>h('button',{class:'chip','aria-pressed':String(examLv===l),onclick:()=>{examLv=l;renderExam();}},l?LVNAME[l]:(restricted?'N5 y N4':'Mis niveles')));
+  const lenChips=[10,20,30].map(nn=>h('button',{class:'chip','aria-pressed':String(examN===nn),onclick:()=>{examN=nn;renderExam();}},nn+' preguntas'));
+  const el=h('div',{class:'wrap'},
+    h('div',{class:'top'},h('h1',{style:'margin:0;font-size:20px'},'Examen de práctica'),h('button',{class:'iconbtn',onclick:renderHome},'Inicio')),
+    h('div',{class:'card'},
+      h('p',{class:'muted',style:'margin:0 0 10px'},'Test cronometrado estilo JLPT. Responde sin ver si aciertas; al final te doy la nota, el tiempo y los fallos.'),
+      h('h2',null,'Categoría'),h('div',{class:'chips',style:'margin-bottom:6px'},catChips),
+      h('p',{class:'muted',style:'margin:0 0 12px;font-size:13px'},CATDESC[examCat]),
+      h('h2',null,'Nivel'),h('div',{class:'chips',style:'margin-bottom:12px'},lvChips),
+      h('h2',null,'Preguntas'),h('div',{class:'chips'},lenChips)),
+    h('button',{class:'btn primary block',onclick:()=>startExam()},'Empezar examen'),
+    examCat==='audio'?h('p',{class:'muted',style:'text-align:center;font-size:12px'},'El audio usa la voz japonesa de tu móvil. Si no tienes ninguna, verás el texto escrito.'):null);
+  show(el);
+}
+function startExam(){
+  const qs=makeExam(examCat,catLevels(),examN);
+  if(qs.length<4){
+    const msg=examCat==='gramatica'?'No hay bastantes preguntas de gramática para ese nivel.':examCat==='lectura'?'No hay bastantes textos de lectura para ese nivel.':examCat==='audio'?'No hay bastantes preguntas de audio para ese nivel.':'No hay bastante material en ese nivel para un examen. Activa más niveles o elige otra categoría.';
+    const el=h('div',{class:'wrap'},h('div',{class:'card'},h('p',null,msg)),h('button',{class:'btn primary block',onclick:renderExam},'Atrás'));show(el);return;}
+  EX={qs,i:0,answers:[],t0:Date.now(),timer:null};
+  examCard();
+}
+function exitExam(){if(EX&&EX.timer)clearInterval(EX.timer);EX=null;renderExam();}
+function examCard(){
+  view='exam';
+  const q=EX.qs[EX.i];
+  const timeEl=h('span',{class:'count-txt',id:'extime'},fmtTime(Date.now()-EX.t0));
+  if(EX.timer)clearInterval(EX.timer);
+  EX.timer=setInterval(()=>{const e=document.getElementById('extime');if(e&&EX)e.textContent=fmtTime(Date.now()-EX.t0);else clearInterval(EX.timer);},1000);
+  const bar=h('div',{class:'bar'},
+    h('button',{class:'iconbtn',onclick:exitExam,'aria-label':'Salir'},'Salir'),
+    h('div',{class:'prog'},h('i',{style:'width:'+Math.round(100*EX.i/EX.qs.length)+'%'})),
+    h('span',{class:'tag'},(EX.i+1)+'/'+EX.qs.length),
+    timeEl);
+  let answered=false;
+  const buttons=q.opts.map((o,idx)=>h('button',{class:'opt',onclick:()=>choose(idx)},o.t,o.sub?h('small',null,o.sub):null));
+  function choose(idx){
+    if(answered)return;answered=true;
+    const o=q.opts[idx];
+    buttons[idx].classList.add('sel');
+    EX.answers.push({correct:!!o.c,chosen:o.t,review:q.review});
+    setTimeout(()=>{EX.i++;if(EX.i>=EX.qs.length)endExam();else examCard();},260);
+  }
+  let card;
+  if(q.cat==='grammar'){
+    const parts=q.sentence.split('＿');
+    const sent=h('div',{class:'exsent'},parts[0],h('span',{class:'blank'},'＿'),parts[1]||'');
+    card=h('div',{class:'q'},h('div',{class:'ask'},q.prompt),sent);
+  }else if(q.cat==='reading'){
+    card=h('div',{class:'q'},h('div',{class:'exread'},q.passage),h('div',{class:'ask',style:'margin-top:12px'},q.prompt));
+  }else if(q.cat==='audio'){
+    const voice=hasVoice();
+    const playBtn=h('button',{class:'playbtn',onclick:()=>speak(q.say,true)},'▶ Escuchar');
+    const fallback=voice?null:h('div',{class:'exsent',style:'margin-top:10px'},q.say);
+    if(voice)setTimeout(()=>speak(q.say,true),350);
+    card=h('div',{class:'q'},h('div',{class:'ask'},voice?'Escucha y responde':'Lee y responde (sin voz japonesa)'),playBtn,fallback,h('div',{class:'ask',style:'margin-top:12px'},q.prompt));
+  }else{
+    const bigEl=q.bt==='kanji'?h('div',{class:'big'},q.big):q.bt==='word'?h('div',{class:'bigw'},q.big):h('div',{class:'ask2'},q.big);
+    card=h('div',{class:'q'},h('div',{class:'ask'},q.prompt),bigEl,q.sub?h('div',{class:'ask',style:'margin-top:4px'},q.sub):null);
+  }
+  show(h('div',{class:'wrap'},bar,h('div',{class:'card'},card),h('div',{class:'opts'+(q.glyphs?' glyphs':'')},buttons)));
+}
+function endExam(){
+  view='examDone';
+  if(EX.timer)clearInterval(EX.timer);
+  const total=EX.answers.length,correct=EX.answers.filter(a=>a.correct).length;
+  const pct=total?Math.round(100*correct/total):0,ms=Date.now()-EX.t0;
+  const wrong=EX.answers.filter(a=>!a.correct);
+  const el=h('div',{class:'wrap'},
+    h('div',{class:'card',style:'text-align:center'},
+      h('div',{class:'big k',style:'color:'+(pct>=60?'var(--ok)':'var(--seal)')},pct>=60?'合':'✕'),
+      h('h2',{style:'margin:6px 0 2px;font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink)'},'Examen terminado'),
+      h('div',{style:'font-size:40px;font-weight:700;font-variant-numeric:tabular-nums'},correct+' / '+total),
+      h('p',{class:'muted',style:'margin:4px 0 0'},pct+'% · Tiempo '+fmtTime(ms))),
+    wrong.length?h('div',{class:'card'},h('h2',null,'Fallos ('+wrong.length+')'),
+      h('div',{class:'menu'},wrong.map(a=>h('div',{class:'mitem'},h('span',null,h('b',null,a.review),h('span',{class:'sub'},'Tu respuesta: '+a.chosen)))))):
+      h('p',{class:'lcount'},'¡Perfecto, sin fallos! 🎉'),
+    h('button',{class:'btn primary block',onclick:()=>{EX=null;renderExam();}},'Otro examen'),
+    h('button',{class:'btn block',onclick:()=>{EX=null;renderHome();}},'Inicio'));
+  EX=null;
+  show(el);
+}
+
 /* ---------- arranque ---------- */
 async function boot(){
   try{
-    const [a,b,ct]=await Promise.all([
+    const [a,b,ct,gr,rd,ls]=await Promise.all([
       fetch('kanji.json').then(r=>r.json()),
       fetch('strokes.json').then(r=>r.json()),
-      fetch('counters.json').then(r=>r.json())]);
+      fetch('counters.json').then(r=>r.json()),
+      fetch('grammar.json').then(r=>r.json()).catch(()=>[]),
+      fetch('reading.json').then(r=>r.json()).catch(()=>[]),
+      fetch('listening.json').then(r=>r.json()).catch(()=>[])]);
     K=a;for(const k of K)KM[k.c]=k;
     for(const r of b)S[r.c]={s:r.s,m:r.m};
-    CT=ct;buildVocab();
+    CT=ct;GRAMMAR=gr||[];READING=rd||[];LISTEN=ls||[];buildVocab();
   }catch(e){
     app.replaceChildren(h('div',{class:'card'},h('p',null,'No se pudieron cargar los datos. Recarga la página.')));
     return;
