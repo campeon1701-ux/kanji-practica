@@ -605,7 +605,7 @@ function renderHome(){
     h('p',{class:'credit'},'Trazos: KanjiVG (CC BY-SA 3.0) vía hanzi-writer-data-jp. Lecturas y significados: KANJIDIC2. Palabras: JMdict (EDRDG).'));
   show(el);
 }
-const BGS=[{id:'bg.jpg',name:'Conejo'},{id:'bg1.jpg',name:'Camiseta'},{id:'bg2.jpg',name:'Snorlax'},{id:'bg3.jpg',name:'Shenron'},{id:'bg4.jpg',name:'Zelda'},{id:'bg5.jpg',name:'Colegiala'},{id:'bg6.jpg',name:'Gato'},{id:'bg7.jpg',name:'Kirby'},{id:'bg8.jpg',name:'Púrpura'},{id:'bg9.jpg',name:'Samurái'},{id:'bg10.jpg',name:'Espada'},{id:'bg11.jpg',name:'Power'},{id:'bg12.jpg',name:'Fuji'},{id:'bg13.jpg',name:'Bosque'},{id:'bg14.jpg',name:'Jinx'},{id:'bg15.jpg',name:'Jake'},{id:'bg16.jpg',name:'Pintura'},{id:'bg17.jpg',name:'Siesta'}];
+const BGS=[{id:'bg1.jpg',name:'Camiseta'},{id:'bg2.jpg',name:'Snorlax'},{id:'bg3.jpg',name:'Shenron'},{id:'bg4.jpg',name:'Zelda'},{id:'bg6.jpg',name:'Gato'},{id:'bg7.jpg',name:'Kirby'},{id:'bg12.jpg',name:'Fuji'},{id:'bg13.jpg',name:'Bosque'},{id:'bg15.jpg',name:'Jake'}];
 const LSB='kanji-a-mano-bgs-v1',MAXBG=10;
 let CUSTOM=[],bgOpen=false;
 function hideBuiltin(id){
@@ -698,7 +698,7 @@ function delCustom(id){
   const c=CUSTOM.find(x=>x.id===id);
   CUSTOM=CUSTOM.filter(x=>x.id!==id);saveCustom();
   if(c&&c.kind==='vid'){if(VIDURL[id]){try{URL.revokeObjectURL(VIDURL[id]);}catch(e){}delete VIDURL[id];}idbDel(id);}
-  if(P.s.bg===id){P.s.bg='bg.jpg';save();}
+  if(P.s.bg===id){P.s.bg='none';save();}
 }
 
 /* ---------- informacion del kanji ---------- */
