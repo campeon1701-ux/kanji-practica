@@ -204,6 +204,8 @@ body.glass .ctable td{border-color:rgba(255,255,255,.18)}
 .words rt{font-family:var(--ui);font-size:11px;color:var(--ink2)}
 .words .gl{font-size:14px}
 .words .gl small{display:block;color:var(--ink2);font-size:11px}
+.gl.en,.glos-en{color:#7a6a3a;font-style:italic}
+body.glass .gl.en,body.glass .glos-en{color:#e8d58a}
 .words mark{background:transparent;color:var(--seal);font-weight:700}
 
 /* lectura */
@@ -390,7 +392,7 @@ function spk(text,cls){
 
 /* ---------- estado y persistencia ---------- */
 const LS='kanji-a-mano-v1';
-function freshP(){return {u:0,s:{lv:[5,4],np:5,mode:'draw',rom:true,guide:false,hint:true,len:1.6,audio:true,autoplay:false,bg:'none',bgstudy:false,bghidden:[],stroke:'auto'},d:{date:'',nw:[],nwv:0,nwc:0},st:{last:'',n:0},r:{}};}
+function freshP(){return {u:0,s:{lv:[5,4],np:5,mode:'draw',rom:true,guide:false,hint:true,len:1.6,audio:true,autoplay:false,bg:'none',bgstudy:false,bghidden:[],stroke:'auto',lang:'es'},d:{date:'',nw:[],nwv:0,nwc:0},st:{last:'',n:0},r:{}};}
 function normalize(o){
   const p=freshP();
   if(!o||typeof o!=='object')return p;
@@ -715,7 +717,7 @@ function wordNode(w,c){
   for(const ch of w[0]){parts.push(ch===c?h('mark',null,ch):ch);}
   return h('li',null,
     h('ruby',null,parts,h('rt',null,w[1])),
-    h('div',{class:'gl'},w[2]||'',P.s.rom?h('small',null,romaji(w[1])):null),
+    h('div',{class:'gl'+(glossIsEn(w[0])&&P.s.lang!=='en'?' en':'')},gloss(w[0],w[2]||''),P.s.rom?h('small',null,romaji(w[1])):null),
     spk(w[1],'sm'));
 }
 function infoBlock(k,opts){
@@ -846,7 +848,7 @@ function cueWords(k){
   return h('div',{class:'cue'},ws.map(w=>h('div',null,
     h('span',{class:'blank'},[...w[0]].map(ch=>ch===k.c?'＿':ch).join('')),
     h('span',null,w[1]),
-    h('span',{class:'gl'},w[2]))));
+    h('span',{class:'gl'+(glossIsEn(w[0])&&P.s.lang!=='en'?' en':'')},gloss(w[0],w[2]||'')))));
 }
 function renderDraw(k){
   const item=Q.cur;
@@ -1116,6 +1118,14 @@ function renderSettings(){
           h('span',null,'Mantener el fondo al practicar',h('small',null,'El fondo sigue al dibujar y escribir; los trazos salen en blanco')),
           chk2('bgstudy',!!P.s.bgstudy,v=>{P.s.bgstudy=v;save();})));
     })(),
+    (function(){
+      const nTr=Object.keys(VES).length;
+      const sel=h('div',{class:'seg'},
+        h('button',{type:'button','aria-pressed':String(P.s.lang!=='en'),onclick:()=>{P.s.lang='es';save();renderSettings();}},'Español'),
+        h('button',{type:'button','aria-pressed':String(P.s.lang==='en'),onclick:()=>{P.s.lang='en';save();renderSettings();}},'Inglés'));
+      const note=P.s.lang!=='en'?h('p',{class:'muted',style:'margin:8px 0 0;font-size:13px'},'Los significados de los kanji están todos en español. Las palabras de vocabulario traducidas: '+nTr+'. Las no traducidas se muestran en inglés con un color distinto.'):null;
+      return h('div',{class:'card'},h('h2',null,'Idioma de los significados'),sel,note);
+    })(),
     h('div',{class:'card'},h('h2',null,'Audio'),
       TTS?null:h('p',{class:'muted',style:'margin:-4px 0 8px'},'Este navegador no admite lectura por voz.'),
       h('label',{class:'set','for':'audio'},h('span',null,'Botones de escuchar',h('small',null,'Pronunciación en japonés en palabras y lecturas')),chk('audio',P.s.audio!==false,v=>{P.s.audio=v;save();renderSettings();})),
@@ -1140,8 +1150,13 @@ function renderSettings(){
 }
 
 /* ================= VOCABULARIO Y CONTADORES ================= */
-let VOCAB=[],CT=null,TQ=null,GRAMMAR=[],READING=[],LISTEN=[];
+let VOCAB=[],CT=null,TQ=null,GRAMMAR=[],READING=[],LISTEN=[],VES={};
 const CJK=/[一-鿿々]/;
+function gloss(word,enFallback){
+  if(P.s.lang!=='en'){const t=VES[word];if(t)return t;}
+  return enFallback||'';
+}
+function glossIsEn(word){return P.s.lang==='en' || !VES[word];}
 
 function buildVocab(){
   const m=new Map();
@@ -1234,7 +1249,7 @@ function vocabFree(){
   return shuffle(src).slice(0,12).map(v=>({v,free:true}));
 }
 function cardData(it){
-  if(it.v)return {disp:it.v.w,gloss:it.v.g,reads:[it.v.r],key:vkey(it.v),tag:'Vocabulario',isNew:it.isNew,v:it.v};
+  if(it.v)return {disp:it.v.w,gloss:gloss(it.v.w,it.v.g),glossEn:glossIsEn(it.v.w)&&P.s.lang!=='en',reads:[it.v.r],key:vkey(it.v),tag:'Vocabulario',isNew:it.isNew,v:it.v};
   return {disp:it.row.d,gloss:it.g.title,reads:it.row.r,key:ckey(it),tag:'Contador',isNew:it.isNew,g:it.g,row:it.row};
 }
 function startType(items,kind,back){
@@ -1280,7 +1295,7 @@ function learnType(it){
         h('ruby',{class:'furi'},d.v.w,h('rt',null,d.v.r)),
         spk(d.reads[0])),
       P.s.rom?h('div',{class:'muted',style:'margin-top:6px'},romaji(d.v.r)):null,
-      d.gloss?h('div',{style:'margin-top:12px'},d.gloss):null);
+      d.gloss?h('div',{class:d.glossEn?'glos-en':'',style:'margin-top:12px'},d.gloss):null);
   }else{
     head=h('div',{class:'card',style:'text-align:center'},
       h('p',{class:'muted',style:'margin:0 0 8px'},'Lectura nueva'),
@@ -1289,7 +1304,7 @@ function learnType(it){
         h('div',{class:'rdline',style:'font-size:26px;font-family:var(--kanji)'},d.reads.join('  /  ')),
         spk(d.reads[0])),
       P.s.rom?h('div',{class:'muted',style:'margin-top:2px'},d.reads.map(romaji).join('  /  ')):null,
-      d.gloss?h('div',{style:'margin-top:10px'},d.gloss):null);
+      d.gloss?h('div',{class:d.glossEn?'glos-en':'',style:'margin-top:10px'},d.gloss):null);
   }
   const el=h('div',{class:'wrap'},
     typebar(),head,
@@ -1329,7 +1344,7 @@ function cardType(it){
         h('div',{class:'rdline',style:'font-size:26px;font-family:var(--kanji)'},d.reads.join('  /  ')),
         spk(d.reads[0])),
       P.s.rom?h('div',{class:'muted'},d.reads.map(romaji).join('  /  ')):null,
-      d.gloss?h('div',{class:'muted',style:'margin-top:8px'},d.gloss):null);
+      d.gloss?h('div',{class:'muted'+(d.glossEn?' glos-en':''),style:'margin-top:8px'},d.gloss):null);
     const info=d.v?vocabInfo(d):counterInfo(d);
     const override=finalOk?null:h('button',{class:'btn block',onclick:()=>{finalOk=true;paintVerdict();override.remove();}},'Lo tenía bien');
     const next=h('button',{class:'btn primary block',onclick:()=>{gradeType(it,d,finalOk);nextType();}},'Siguiente');
@@ -1342,7 +1357,7 @@ function cardType(it){
     h('div',{class:'card',style:'text-align:center'},
       h('p',{class:'muted',style:'margin:0 0 10px'},d.v?'Escribe la lectura':'¿Cómo se lee?'),
       h('div',{class:'bigword'},d.disp),
-      d.gloss?h('div',{class:'muted',style:'margin-top:6px'},d.gloss):null),
+      d.gloss?h('div',{class:'muted'+(d.glossEn?' glos-en':''),style:'margin-top:6px'},d.gloss):null),
     input,submit,feedback);
   show(el);
   setTimeout(()=>{try{input.focus();}catch(e){}},60);
@@ -1482,7 +1497,7 @@ function qReading(w,words){
   return {prompt:'¿Cómo se lee?',big:w.w,bt:'word',opts:shuffle([{t:w.r,c:1,sub:P.s.rom?romaji(w.r):null}].concat(others.map(r=>({t:r,sub:P.s.rom?romaji(r):null})))),review:w.w+' = '+w.r};
 }
 function qVMean(w,words){
-  const g=x=>x.g||'';
+  const g=x=>gloss(x.w,x.g)||'';
   if(!g(w))return null;
   const ds=shuffle(words.filter(x=>x.w!==w.w&&g(x)&&g(x)!==g(w))).slice(0,3);
   if(ds.length<3)return null;
@@ -1582,16 +1597,17 @@ function endExam(){
 /* ---------- arranque ---------- */
 async function boot(){
   try{
-    const [a,b,ct,gr,rd,ls]=await Promise.all([
+    const [a,b,ct,gr,rd,ls,ves]=await Promise.all([
       fetch('kanji.json').then(r=>r.json()),
       fetch('strokes.json').then(r=>r.json()),
       fetch('counters.json').then(r=>r.json()),
       fetch('grammar.json').then(r=>r.json()).catch(()=>[]),
       fetch('reading.json').then(r=>r.json()).catch(()=>[]),
-      fetch('listening.json').then(r=>r.json()).catch(()=>[])]);
+      fetch('listening.json').then(r=>r.json()).catch(()=>[]),
+      fetch('vocab-es.json').then(r=>r.json()).catch(()=>({}))]);
     K=a;for(const k of K)KM[k.c]=k;
     for(const r of b)S[r.c]={s:r.s,m:r.m};
-    CT=ct;GRAMMAR=gr||[];READING=rd||[];LISTEN=ls||[];buildVocab();
+    CT=ct;GRAMMAR=gr||[];READING=rd||[];LISTEN=ls||[];VES=ves||{};buildVocab();
   }catch(e){
     app.replaceChildren(h('div',{class:'card'},h('p',null,'No se pudieron cargar los datos. Recarga la página.')));
     return;
